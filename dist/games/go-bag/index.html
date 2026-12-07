@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Go-Bag: Pack to Survive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#12151a;--panel:#1b2028;--panel2:#232a34;--line:#313a47;--ink:#eef1f5;--mute:#98a3b3;
+  --acc:#ff8a1f;--acc2:#ffd23f;--good:#3ecf8e;--bad:#ff5a5a;--dis:#ff8a1f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:32px 32px;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+.mono{font-family:"IBM Plex Mono",monospace}
+.display{font-family:"Archivo Black",sans-serif;letter-spacing:.5px}
+#top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(18,21,26,.9);position:sticky;top:0;z-index:20;backdrop-filter:blur(6px)}
+#top .logo{font-family:"Archivo Black";font-size:18px;cursor:pointer}
+#top .logo span{color:var(--acc)}
+.iconbtn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px}
+#app{max-width:1150px;margin:0 auto;padding:18px 16px 60px}
+.stripes{height:10px;background:repeating-linear-gradient(-45deg,var(--acc2) 0 14px,#111 14px 28px);border-radius:3px}
+.center{text-align:center}
+h1.hero{font-family:"Archivo Black";font-size:clamp(48px,11vw,110px);line-height:.9;margin:26px 0 6px}
+h1.hero span{color:var(--acc)}
+h2{font-family:"Archivo Black";font-size:clamp(22px,4vw,32px);margin:8px 0 6px}
+p.lead{color:var(--mute);font-size:17px;max-width:620px;margin:10px auto}
+.btn{background:var(--acc);color:#1a1205;border:none;border-radius:10px;padding:14px 26px;font-weight:700;font-size:17px;box-shadow:0 4px 0 #b65a06;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b65a06}
+.btn.ghost{background:var(--panel2);color:var(--ink);box-shadow:0 4px 0 #0b0d10;border:1px solid var(--line)}
+.btn.small{padding:9px 16px;font-size:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:30px 0}
+.howto div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.howto b{display:block;font-family:"Archivo Black";color:var(--acc2);margin-bottom:4px}
+.howto span{color:var(--mute);font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:20px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:20px;text-align:left;transition:border-color .15s,transform .15s;position:relative}
+.card:hover{border-color:var(--acc);transform:translateY(-2px)}
+.card .big{font-size:54px;line-height:1}
+.card h3{font-family:"Archivo Black";font-size:22px;margin:10px 0 4px}
+.card ul{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.55}
+.card .tag{display:inline-block;font-family:"IBM Plex Mono";font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 7px;margin-top:8px}
+.dcard{border-top:6px solid var(--c)}
+.dcard .best{position:absolute;top:14px;right:14px;font-family:"Archivo Black";font-size:22px;color:var(--c)}
+.brief{background:var(--panel);border:2px solid var(--dis);border-radius:16px;padding:22px;max-width:720px;margin:20px auto}
+.brief .alert{font-family:"IBM Plex Mono";font-weight:600;color:var(--dis);text-transform:uppercase;font-size:13px;letter-spacing:1px}
+.brief ul{color:var(--mute);line-height:1.7}
+.kv{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.kv div{background:var(--panel2);border-radius:8px;padding:8px 12px;font-size:13px}
+.kv b{font-family:"IBM Plex Mono";color:var(--acc2)}
+/* packing */
+.hud{position:sticky;top:53px;z-index:15;background:rgba(18,21,26,.95);backdrop-filter:blur(6px);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:12px}
+.hudrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.timer{font-family:"Archivo Black";font-size:34px;min-width:90px;color:var(--acc2)}
+.timer.urgent{color:var(--bad);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+.meters{flex:1;min-width:220px;display:grid;gap:6px}
+.meter{font-family:"IBM Plex Mono";font-size:12px;color:var(--mute)}
+.meter .bar{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin-top:2px}
+.meter .fill{height:100%;background:var(--good);transition:width .2s,background .2s}
+.zones{display:flex;gap:6px}
+.zones button{background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px}
+.zones button.on{border-color:var(--dis);background:#2b2216}
+.packlayout{display:grid;grid-template-columns:1fr 300px;gap:16px}
+@media(max-width:800px){.packlayout{grid-template-columns:1fr}.hud{top:53px}}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.item{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:10px 8px 8px;text-align:center;cursor:pointer;user-select:none;transition:transform .08s,border-color .12s;min-height:118px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.item:hover{border-color:#5a6576}
+.item:active{transform:scale(.96)}
+.item .emo{font-size:32px;line-height:1.1}
+.item .nm{font-size:13px;font-weight:600;line-height:1.2}
+.item .st{font-family:"IBM Plex Mono";font-size:11px;color:var(--mute);margin-top:auto}
+.item.packed{border-color:var(--good);background:#18291f}
+.item.nofit{opacity:.45}
+.item .why{font-family:"IBM Plex Mono";font-size:10px;color:var(--bad)}
+.item .badge{position:absolute;top:6px;left:6px;background:var(--good);color:#06210f;font-weight:700;font-size:12px;border-radius:6px;padding:1px 6px}
+.item .other{position:absolute;top:6px;left:6px;font-size:11px;background:var(--panel2);border-radius:6px;padding:1px 5px}
+.item .minus{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:var(--bad);color:#fff;font-weight:700;line-height:26px;font-size:18px}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;align-self:start;position:sticky;top:190px}
+@media(max-width:800px){.side{position:static}}
+.side h4{margin:0 0 8px;font-family:"Archivo Black";font-size:16px}
+.baglist{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
+.baglist li{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.baglist li span:last-child{font-family:"IBM Plex Mono";color:var(--mute)}
+.info{background:var(--panel2);border-radius:10px;padding:10px;font-size:13px;color:var(--mute);min-height:58px;margin:10px 0}
+.info b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bad);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;z-index:50;animation:fadeup .25s}
+@keyframes fadeup{from{opacity:0;transform:translate(-50%,10px)}}
+/* journey */
+.road{position:relative;height:70px;background:#2a2f37;border-radius:12px;margin:16px 0;overflow:hidden;border:1px solid var(--line)}
+.road:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:3px dashed #59606b}
+.road .who{position:absolute;top:12px;font-size:38px;transition:left .8s ease;transform:translateX(-50%) scaleX(-1)}
+.road .goal{position:absolute;right:10px;top:16px;font-size:32px}
+.hp{display:flex;align-items:center;gap:10px;font-family:"IBM Plex Mono";font-size:13px}
+.hp .bar{flex:1;height:14px;background:var(--panel2);border-radius:8px;overflow:hidden}
+.hp .fill{height:100%;background:var(--good);transition:width .6s,background .6s}
+.event{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:720px;margin:14px auto;animation:fadein .35s}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}}
+.event .num{font-family:"IBM Plex Mono";color:var(--mute);font-size:12px}
+.event h3{font-family:"Archivo Black";font-size:24px;margin:6px 0}
+.event p{color:#c9d0da;line-height:1.55}
+.outcome{border-radius:12px;padding:14px;margin-top:12px;animation:fadein .4s .25s both}
+.outcome.ok{background:#14301f;border:1px solid #2e7a50}
+.outcome.bad{background:#3a1717;border:1px solid #8a3434}
+.outcome .h{font-weight:700;margin-bottom:4px}
+.outcome .dmg{font-family:"IBM Plex Mono";color:var(--bad);font-weight:600}
+/* results */
+.grade{font-family:"Archivo Black";font-size:120px;line-height:1;color:var(--dis);text-shadow:0 6px 0 rgba(0,0,0,.4)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stats b{display:block;font-family:"Archivo Black";font-size:26px}
+.stats span{font-size:12px;color:var(--mute)}
+.sect{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;text-align:left}
+.sect h4{margin:0 0 8px;font-family:"Archivo Black"}
+.sect ul{margin:0;padding-left:20px;line-height:1.6;color:#c9d0da}
+.sect li b{color:var(--ink)}
+.recap{list-style:none;padding:0!important}
+.recap li{padding:4px 0}
+a{color:var(--acc2)}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="logo" id="home">GO<span>-</span>BAG</div>
+  <div class="row" style="gap:8px">
+    <button class="iconbtn" id="mute" aria-label="Toggle sound">🔊</button>
+  </div>
+</div>
+<div id="app"></div>
+
+<script>
+/* ---------------- DATA ---------------- */
+const ITEMS = [
+ {id:'water3',n:'Bottled water (3 L)',e:'💧',w:3,v:3,t:['water'],max:4,d:'About one day of drinking water for one person. Heavy for its size.'},
+ {id:'jug',n:'5-gal water jug',e:'🛢️',w:19,v:20,t:['water','water_bulk'],max:3,truck:1,d:'Nearly 19 L — several days of water. Far too heavy to carry far.'},
+ {id:'filter',n:'Water filter straw',e:'🥤',w:0.1,v:0.5,t:['water_treat'],max:1,d:'Filters bacteria and parasites from questionable water.'},
+ {id:'tabs',n:'Purification tablets',e:'🧪',w:0.05,v:0.2,t:['water_treat'],max:1,d:'Disinfects water in about 30 minutes. Weighs almost nothing.'},
+ {id:'bars',n:'Energy bars (3 days)',e:'🍫',w:1,v:1.5,t:['food'],max:2,d:'Calorie-dense, no cooking or tools needed.'},
+ {id:'cans',n:'Canned food',e:'🥫',w:3,v:3,t:['food','cans'],max:2,d:'Hearty and shelf-stable. Heavy.'},
+ {id:'opener',n:'Manual can opener',e:'🗜️',w:0.1,v:0.2,t:['tool'],max:1,d:'Small, cheap, easy to forget.'},
+ {id:'firstaid',n:'First aid kit',e:'🩹',w:0.8,v:2,t:['medical'],max:1,d:'Bandages, antiseptic, gauze, pain relievers.'},
+ {id:'meds',n:'Prescription meds (7 days)',e:'💊',w:0.1,v:0.3,t:['meds'],max:1,d:'Your daily medications plus copies of prescriptions.'},
+ {id:'flashlight',n:'Flashlight',e:'🔦',w:0.3,v:1,t:['light'],max:1,d:'Bright, reliable light source.'},
+ {id:'headlamp',n:'Headlamp',e:'💡',w:0.1,v:0.4,t:['light'],max:1,d:'Light that keeps both hands free.'},
+ {id:'batteries',n:'Spare batteries',e:'🔋',w:0.3,v:0.4,t:['power'],max:2,d:'AA/AAA for lights and radio.'},
+ {id:'powerbank',n:'Phone power bank',e:'📱',w:0.3,v:0.4,t:['phone','power'],max:1,d:'Several full phone charges.'},
+ {id:'radio',n:'Hand-crank NOAA radio',e:'📻',w:0.5,v:1.5,t:['radio'],max:1,d:'Emergency broadcasts with no power or cell service needed.'},
+ {id:'whistle',n:'Whistle',e:'📣',w:0.02,v:0.1,t:['signal'],max:1,d:'Loud, tiny, and works when your voice gives out.'},
+ {id:'docs',n:'Document pouch (ID, insurance)',e:'📂',w:0.2,v:0.5,t:['docs'],max:1,d:'IDs, insurance policies, deeds, contact list.'},
+ {id:'cash',n:'Cash in small bills',e:'💵',w:0.1,v:0.1,t:['cash'],max:1,d:'Works when card readers and ATMs don\'t.'},
+ {id:'n95',n:'N95 masks',e:'😷',w:0.1,v:0.5,t:['mask'],max:1,d:'Filters fine particles in the air.'},
+ {id:'goggles',n:'Safety goggles',e:'🥽',w:0.2,v:1,t:['eyes'],max:1,d:'Sealed eye protection.'},
+ {id:'poncho',n:'Rain poncho',e:'☔',w:0.3,v:1,t:['rain'],max:1,d:'Keeps you and your pack dry-ish.'},
+ {id:'drybags',n:'Dry bags / zip bags',e:'🛍️',w:0.2,v:1,t:['waterproof'],max:1,d:'Seals documents, meds, and electronics from water.'},
+ {id:'boots',n:'Sturdy boots (worn)',e:'🥾',w:1.5,v:0,t:['footwear'],max:1,d:'You wear them, so no bag space — but you still carry the weight.'},
+ {id:'gloves',n:'Work gloves',e:'🧤',w:0.2,v:0.5,t:['gloves'],max:1,d:'Leather palms for handling rough or sharp things.'},
+ {id:'helmet',n:'Bike helmet',e:'⛑️',w:0.4,v:5,t:['head'],max:1,d:'Head protection. Bulky.'},
+ {id:'fleece',n:'Warm layers',e:'🧣',w:1,v:5,t:['warmth'],max:1,d:'Fleece, wool socks, hat. Bulky but warm.'},
+ {id:'mylar',n:'Mylar emergency blankets',e:'✨',w:0.1,v:0.3,t:['warmth','shelter_light'],max:1,d:'Reflects body heat. Folds to the size of a wallet.'},
+ {id:'sleepbag',n:'Sleeping bag',e:'🛏️',w:2,v:10,t:['warmth','shelter'],max:1,d:'Warm, comfortable — takes a lot of room.'},
+ {id:'tent',n:'Tent',e:'⛺',w:3.5,v:12,t:['shelter'],max:1,d:'Real shelter. Heavy and big.'},
+ {id:'handwarm',n:'Hand warmers',e:'🔥',w:0.2,v:0.4,t:['heat'],max:1,d:'Air-activated heat packs, 8+ hours each.'},
+ {id:'multitool',n:'Multi-tool',e:'🛠️',w:0.3,v:0.3,t:['tool'],max:1,d:'Knife, pliers, screwdriver — and yes, a can opener.'},
+ {id:'ducttape',n:'Duct tape',e:'🎞️',w:0.3,v:0.8,t:['tool'],max:1,d:'Repairs nearly anything, for a while.'},
+ {id:'paracord',n:'Paracord',e:'🪢',w:0.3,v:0.8,t:['tool'],max:1,d:'Strong cord for tying, hanging, rigging.'},
+ {id:'map',n:'Paper map + compass',e:'🧭',w:0.2,v:0.5,t:['nav'],max:1,d:'Navigation that never needs a signal.'},
+ {id:'hygiene',n:'Hygiene kit',e:'🧼',w:0.5,v:1.5,t:['hygiene'],max:1,d:'Sanitizer, toothbrush, wipes, toilet paper.'},
+ {id:'usb',n:'Family photos on USB',e:'💾',w:0.02,v:0.05,t:['morale'],max:1,d:'Irreplaceable memories, weighing nothing.'},
+ {id:'extinguisher',n:'Fire extinguisher',e:'🧯',w:2,v:3,t:['fire_ext'],max:1,truck:1,d:'Small ABC extinguisher.'},
+ {id:'gascan',n:'Full gas can',e:'⛽',w:18,v:20,t:['fuel'],max:2,truck:1,d:'About 20 L of fuel. Strapped down outside the cab.'},
+ {id:'shovel',n:'Folding shovel',e:'⛏️',w:1.2,v:3,t:['dig'],max:1,d:'Dig out snow, mud, or debris.'},
+ {id:'chains',n:'Tire chains + traction mats',e:'⛓️',w:8,v:8,t:['traction'],max:1,truck:1,d:'Grip on ice and mud.'},
+ {id:'carkit',n:'Jumper cables + tire kit',e:'🔌',w:3,v:6,t:['vehicle'],max:1,truck:1,d:'Fix a flat or dead battery on the road.'},
+ {id:'generator',n:'Portable generator',e:'⚙️',w:25,v:40,t:['generator','power'],max:1,truck:1,d:'Real electricity — loud, heavy, and needs fuel.'},
+ {id:'laptop',n:'Gaming laptop',e:'💻',w:2.5,v:3,t:['junk'],max:1,d:'Expensive. Very, very expensive.'},
+ {id:'console',n:'Game console',e:'🎮',w:3,v:4,t:['junk'],max:1,d:'Your save files are on there!'},
+ {id:'books',n:'Hardcover books',e:'📚',w:2.5,v:3,t:['junk'],max:1,d:'Something to read while you wait.'},
+ {id:'skillet',n:'Cast-iron skillet',e:'🍳',w:3,v:3,t:['junk'],max:1,d:'Grandma\'s. Seasoned to perfection.'},
+ {id:'hairdryer',n:'Hair dryer',e:'💨',w:0.8,v:2,t:['junk'],max:1,d:'You never leave home without it.'},
+ {id:'float',n:'Inflatable flamingo',e:'🦩',w:1,v:10,t:['junk'],max:1,d:'Already inflated. It floats!'},
+ {id:'candles',n:'Candles + matches',e:'🕯️',w:0.6,v:1,t:['candle'],max:1,d:'Long-burning emergency candles.'}
+];
+const ITEM = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+
+const LABEL = {water:'water',water_bulk:'bulk water',water_treat:'water filter or tablets',food:'food',medical:'first aid kit',meds:'prescription meds',light:'flashlight or headlamp',phone:'phone power bank',power:'batteries or power',radio:'emergency radio',signal:'whistle',docs:'important documents',cash:'cash',mask:'N95 mask',eyes:'eye protection',rain:'rain gear',waterproof:'dry bags',footwear:'sturdy boots',gloves:'work gloves',head:'head protection',warmth:'warm layers or blankets',shelter:'shelter',shelter_light:'emergency blanket',heat:'hand warmers',nav:'paper map',fuel:'extra fuel',traction:'tire chains',dig:'shovel',tool:'tools'};
+
+const CORE = [
+ {t:['water'],l:'Water',why:'Plan on about 1 gallon (≈4 L) per person per day. Dehydration sets in fast.'},
+ {t:['food'],l:'Food',why:'Non-perishable, no-cook food for at least 3 days.'},
+ {t:['medical'],l:'First aid kit',why:'Clinics and ERs are overwhelmed after a disaster.'},
+ {t:['meds'],l:'Prescription meds',why:'Pharmacies close. Pack at least a week\'s supply.'},
+ {t:['light'],l:'Flashlight or headlamp',why:'Power outages are almost guaranteed.'},
+ {t:['docs'],l:'Important documents',why:'You need ID and insurance info for shelters and disaster aid.'},
+ {t:['cash'],l:'Cash',why:'ATMs and card readers go down with the power.'},
+ {t:['phone'],l:'Phone power bank',why:'Your phone is your flashlight, map, and lifeline — keep it charged.'}
+];
+
+const U = {
+ supply:{title:'Day 2: The stores are closed',text:'Shelves are empty and the tap water is unsafe. You live on what you brought.',dmg:25,
+   check(){
+     const w=findTag(['water'],ALL());
+     const food=findItem(i=>i.t.includes('food')&&!i.t.includes('cans'));
+     if(!w) return {ok:false,note:'You packed no water. You can last weeks without food, but only about three days without water.'};
+     if(food) return {ok:true,by:[w,food]};
+     if(hasId('cans') && (hasId('opener')||hasId('multitool'))) return {ok:true,by:[w,ITEM.cans,hasId('opener')?ITEM.opener:ITEM.multitool]};
+     if(hasId('cans')) return {ok:false,note:'You packed canned food… and nothing to open it with.'};
+     return {ok:false,note:'You have water, but no food. Energy and focus crash by the second day.'};
+   }, ok:'Water and food will carry you through the next few days.'},
+ injury:{title:'A deep cut',text:'You slice your hand on twisted sheet metal while helping a neighbor.',need:[['medical']],dmg:12,
+   ok:'Cleaned and bandaged. Infection avoided.',fail:'No first aid kit. The wound gets infected.'},
+ meds:{title:'Pharmacies are closed',text:'Your daily medication runs out tomorrow. Every pharmacy within 30 miles is dark.',need:[['meds']],dmg:12,
+   ok:'You packed a week\'s supply. Crisis averted.',fail:'You miss doses for days until a medical team reaches you.'},
+ docs:{title:'Shelter check-in',text:'Staff ask for ID, and you need your insurance info to start an aid claim.',need:[['docs']],dmg:10,
+   ok:'Paperwork in hand — you\'re registered for assistance on day one.',fail:'No documents. Your claim is delayed by weeks.'},
+ detour:{title:'Route blocked',text:'The main road is closed and there\'s no cell signal for your map app.',need:[['nav','radio']],dmg:8,
+   ok:'You find another way to the shelter.',fail:'You lose hours backtracking on blocked roads.'}
+};
+
+const MODE_EV = {
+ foot:[
+  {title:'The long walk',text:'The shelter is 12 km away. Every kilogram counts on your back.',dmg:15,
+   check(){
+     const w=totals('main').w, cap=CAP.foot.main.w, r=w/cap, boots=hasId('boots');
+     const kg=w.toFixed(1)+' kg';
+     if(r>0.85&&!boots) return {ok:false,note:`Your pack is ${kg} (near your limit) and you have no sturdy shoes. You limp in after dark.`};
+     if(r>0.85) return {ok:false,note:`Your pack is ${kg} — almost your whole limit. Your shoulders and pace give out halfway.`};
+     if(!boots) return {ok:false,note:'No sturdy shoes. Blisters by kilometer four.'};
+     return {ok:true,note:`A ${kg} pack and solid boots — you make good time.`,by:[ITEM.boots]};
+   }},
+  {title:'Night falls on the road',text:'You won\'t reach the shelter before dark. It\'s cold and damp.',need:[['shelter','shelter_light','warmth']],dmg:12,
+   ok:'You stay warm enough to sleep a few hours.',fail:'A long, shivering night with nothing to keep the cold out.'}
+ ],
+ truck:[
+  {title:'Gas stations are dark',text:'No power means the pumps don\'t work. Your tank is at a quarter.',need:[['fuel']],dmg:10,
+   ok:'You top off from your gas can and keep moving.',fail:'You run on fumes and end up stuck in a parking lot.'},
+  {title:'Abandon the truck!',text:'The road ahead is impassable. You have to leave the truck and walk. Only your go-bag comes with you.',zone:'gobag',need:[['water'],['food'],['light']],dmg:20,
+   ok:'Your go-bag has what you need to keep going on foot.',fail:'Your supplies are stuck in the truck bed. Pack a go-bag, even when you drive.'}
+ ]
+};
+
+const DIS = {
+ hurricane:{name:'Hurricane',icon:'🌀',c:'#4cc9f0',time:1.3,warn:'2–3 days',
+  brief:'A Category 4 hurricane makes landfall in 36 hours. Your county has issued a mandatory evacuation order.',
+  intel:['Power and cell service may be out for days or weeks.','Banks and ATMs will go offline.','Expect heavy rain and storm surge.'],
+  extra:[{t:['radio'],l:'Emergency radio',why:'With cell towers down, broadcasts are how you learn which shelters are open.'},
+         {t:['waterproof'],l:'Dry bags',why:'Storm surge and rain soak everything, including documents.'},
+         {t:['rain'],l:'Rain gear',why:'Rain bands last for hours or days.'}],
+  events:[
+   {title:'The grid is down',text:'Power and cell towers are out. Shelter openings and boil-water notices come over the air.',need:[['radio']],dmg:12,ok:'Your radio tells you which shelter still has room.',fail:'No radio. You drive to a shelter that\'s already full.'},
+   {title:'Storm surge',text:'Water floods the floor and soaks your bags.',need:[['waterproof']],dmg:10,ok:'Dry bags kept your documents and meds dry.',fail:'Your papers and phone are waterlogged.'},
+   {title:'Cash only',text:'Card readers are dead. The one open store takes cash only.',need:[['cash']],dmg:8,ok:'Small bills buy you ice, batteries, and a hot meal.',fail:'You stand in line for an hour and walk away empty-handed.'},
+   U.detour
+  ],
+  tips:['Hurricanes give days of warning. Use them to pack fully and leave early.','Waterproof your documents, and keep photos of them in the cloud too.','Carry small bills; after a storm, cash may be the only payment that works.']},
+ wildfire:{name:'Wildfire',icon:'🔥',c:'#ff6b35',time:0.75,warn:'Hours, sometimes minutes',
+  brief:'A wind-driven wildfire just jumped the ridge. Officials say: evacuate NOW.',
+  intel:['Smoke will make the air hazardous to breathe.','Embers can fly a mile ahead of the flames.','Roads out may jam or close.'],
+  extra:[{t:['mask'],l:'N95 mask',why:'N95s filter smoke particles; cloth and surgical masks don\'t.'},
+         {t:['eyes'],l:'Eye protection',why:'Ash and embers blow sideways in fire winds.'},
+         {t:['footwear'],l:'Sturdy boots',why:'Ground and debris stay hot long after flames pass.'}],
+  events:[
+   {title:'Smoke rolls in',text:'The air quality index passes 300. Your throat burns and your eyes stream.',need:[['mask']],dmg:15,ok:'Your N95 filters the worst of the smoke.',fail:'No N95. You\'re coughing for days.'},
+   {title:'Ember storm',text:'Gusts throw ash and glowing embers across the road.',need:[['eyes']],dmg:10,ok:'Goggles keep the ash out of your eyes.',fail:'Grit in your eyes. You can barely see the road.'},
+   {title:'Hot ground',text:'You cross a burned stretch where stumps are still smoldering.',need:[['footwear']],dmg:10,ok:'Thick soles protect your feet.',fail:'Thin shoes on hot ground. Burned feet.'},
+   U.detour
+  ],
+  tips:['Leave early. Fire can outrun people and cars.','Pack N95 masks and goggles. Smoke does damage miles from the flames.','During fire season, keep your go-bag packed by the door — you may only get minutes.']},
+ flood:{name:'Flood',icon:'🌊',c:'#3a86ff',time:0.9,warn:'Hours to a day',
+  brief:'The river crested overnight. Water is rising in your neighborhood and the city is telling people to get to higher ground.',
+  intel:['Tap water may become contaminated.','Never walk or drive through moving water.','Expect everything to get wet.'],
+  extra:[{t:['water_treat','water_bulk'],l:'Water filter or tablets',why:'Floodwater contaminates the supply. You can\'t carry days of water on foot, but you can treat it.'},
+         {t:['waterproof'],l:'Dry bags',why:'Seal documents and electronics against water.'},
+         {t:['footwear'],l:'Sturdy boots',why:'Mud hides nails, glass, and sharp debris.'},
+         {t:['gloves'],l:'Work gloves',why:'Flood debris is dirty and sharp.'}],
+  events:[
+   {title:'Boil-water notice',text:'The treatment plant flooded. Tap water isn\'t safe, and you\'re running low on bottles.',need:[['water_treat','water_bulk']],dmg:15,ok:'You treat or ration safe water.',fail:'You drink untreated water and get sick.'},
+   {title:'Soaked through',text:'Water comes over your knees while you\'re loading up. Your bag gets dunked.',need:[['waterproof']],dmg:10,ok:'Your dry bags kept the essentials dry.',fail:'Your ID, meds, and phone are soaked.'},
+   {title:'Debris cleanup',text:'You help a neighbor drag soaked drywall and splintered wood out to the curb.',need:[['footwear'],['gloves']],dmg:12,ok:'Boots and gloves keep you from getting hurt.',fail:'A hidden nail goes through your shoe.'}
+  ],
+  tips:['Turn around, don\'t drown: 6 inches of moving water can knock you down, and 12 inches can float a car.','Floodwater carries sewage and chemicals, so treat water or bring your own.','Pack a water filter or tablets. They weigh almost nothing.']},
+ earthquake:{name:'Earthquake',icon:'🏚️',c:'#c77dff',time:0.6,warn:'None — it already hit',
+  brief:'A magnitude 7.1 quake just struck. Your building is cracked and aftershocks are coming. Grab what you can and get out.',
+  intel:['Broken glass and debris are everywhere.','Gas lines may be leaking.','Help could take days to reach your area.'],
+  extra:[{t:['footwear'],l:'Sturdy boots',why:'Broken glass is the most common earthquake injury.'},
+         {t:['signal'],l:'Whistle',why:'If you\'re trapped, a whistle carries farther than your voice and saves energy.'},
+         {t:['mask'],l:'Dust mask (N95)',why:'Collapsed drywall and concrete fill the air with dust.'},
+         {t:['gloves'],l:'Work gloves',why:'Moving rubble cuts up bare hands.'}],
+  events:[
+   {title:'Glass everywhere',text:'Windows shattered across every floor of the stairwell.',need:[['footwear']],dmg:15,ok:'Boots crunch safely over the glass.',fail:'Glass cuts through your sneakers.'},
+   {title:'Pinned by an aftershock',text:'An aftershock knocks a shelf onto your leg. Rescuers are searching the block, but they can\'t hear you.',need:[['signal']],dmg:15,ok:'Three sharp whistle blasts. They find you in minutes.',fail:'You shout until you\'re hoarse. It takes hours for them to find you.'},
+   {title:'Dust cloud',text:'A damaged wall nearby collapses and dust fills the air.',need:[['mask']],dmg:8,ok:'Your mask keeps the dust out of your lungs.',fail:'You breathe in concrete dust.'},
+   {title:'You smell gas',text:'It\'s dark, and there\'s a sharp gas smell in the hallway.',dmg:12,onlyIf:()=>hasId('candles'),
+    check(){ const l=findTag(['light'],ALL()); return l?{ok:true,by:[l],note:'You leave the candles alone and use your flashlight. Never use an open flame near a possible gas leak.'}:{ok:false,note:'All you have is candles, and you can\'t risk a flame near gas. You stumble through the dark and fall.'};}}
+  ],
+  tips:['Drop, Cover, and Hold On while the shaking lasts.','Keep sturdy shoes and a flashlight by your bed.','Use flashlights, not candles. Gas leaks are common after quakes.']},
+ winter:{name:'Winter Storm',icon:'❄️',c:'#a9def9',time:1.2,warn:'1–2 days',
+  brief:'A historic ice storm is knocking out power across the state. Your house is losing heat fast, so you\'re heading to a warming center.',
+  intel:['Temperatures will fall well below freezing.','Roads will be icy.','Outages could last days.'],
+  extra:[{t:['warmth'],l:'Warm layers or blankets',why:'Hypothermia can set in even indoors without heat.'},
+         {t:['gloves','heat'],l:'Gloves or hand warmers',why:'Hands and feet freeze first.'},
+         {t:['power'],l:'Batteries / power',why:'Outages last days and cold drains batteries fast.'}],
+  events:[
+   {title:'Deep freeze',text:'It\'s −15 °C (5 °F) outside, and the warming center is over capacity until morning.',need:[['warmth']],dmg:20,ok:'Layers and blankets get you through the night.',fail:'You can\'t stop shivering. Early hypothermia.'},
+   {title:'Numb fingers',text:'You spend an hour outside helping dig a neighbor\'s car out.',need:[['gloves','heat']],dmg:10,ok:'Your hands stay warm and working.',fail:'Your fingertips go white. Frostnip.'},
+   {title:'Black ice',text:'The highway is a sheet of ice.',mode:'truck',need:[['traction']],dmg:12,ok:'Chains bite into the ice. You keep moving.',fail:'You slide into a ditch.'},
+   {title:'Black ice',text:'The sidewalks are a sheet of ice.',mode:'foot',need:[['footwear']],dmg:10,ok:'Boots with real tread keep you on your feet.',fail:'You go down hard on the ice.'},
+   {title:'Charging phones',text:'Everyone\'s phone is dead.',onlyIf:()=>hasId('generator'),
+    check(){return {ok:true,by:[ITEM.generator],note:'You run the generator outside, far from windows. Never run one indoors: carbon monoxide is invisible and deadly.'};}}
+  ],
+  tips:['Layers beat one heavy coat: they trap warm air and keep you dry.','Never run generators, grills, or camp stoves indoors because of carbon monoxide.','Keep blankets, traction gear, and a shovel in your vehicle all winter.']},
+ tornado:{name:'Tornado',icon:'🌪️',c:'#9ef01a',time:0.5,warn:'Minutes',
+  brief:'Tornado warning: sirens are going off. Grab your bag and get to your interior safe room. Afterward, your house is unlivable, so you\'ll head to a shelter across town.',
+  intel:['Flying debris causes most injuries.','Afterward: downed lines, nails, and glass everywhere.','Cell networks will be overloaded.'],
+  extra:[{t:['head'],l:'Head protection',why:'Flying debris causes most tornado injuries. A helmet helps.'},
+         {t:['footwear'],l:'Sturdy boots',why:'Nails and glass are everywhere afterward.'},
+         {t:['gloves'],l:'Work gloves',why:'You\'ll be moving debris.'},
+         {t:['radio'],l:'Emergency radio',why:'More storms can follow, and cell networks jam.'}],
+  events:[
+   {title:'Take cover!',text:'The roar arrives. The roof peels away above your safe room.',need:[['head']],dmg:15,ok:'Debris bounces off your helmet.',fail:'Falling debris hits you in the head.'},
+   {title:'Debris field',text:'Your street is boards, nails, and shattered glass.',need:[['footwear'],['gloves']],dmg:12,ok:'Boots and gloves let you pick your way out safely.',fail:'Nails and glass leave you cut up.'},
+   {title:'Another cell is coming',text:'Calls won\'t go through, and a second storm is forming.',need:[['radio']],dmg:8,ok:'Your radio warns you in time to take cover again.',fail:'You\'re caught out in the open when the second storm hits.'}
+  ],
+  tips:['Shelter in a basement or an interior room on the lowest floor, away from windows.','A bike helmet protects your head from flying debris.','Wear sturdy shoes; nails and glass are everywhere afterward.']}
+};
+
+const CAP = {foot:{main:{w:14,v:35}}, truck:{main:{w:400,v:160},gobag:{w:12,v:30}}};
+const BASE_TIME = {foot:70,truck:95};
+const MODES = {
+ foot:{name:'On Foot',icon:'🚶',bag:'🎒',zoneName:{main:'Backpack'}},
+ truck:{name:'Truck',icon:'🛻',bag:'🛻',zoneName:{main:'Truck bed',gobag:'Go-bag'}}
+};
+
+/* ---------------- STATE ---------------- */
+const app=document.getElementById('app');
+let S={mode:null,dis:null,zone:'main',packed:{main:{},gobag:{}},t:0,total:0,timer:null,health:100,evs:[],res:[],ei:0,order:[],muted:false,info:null};
+let best={}; try{best=JSON.parse(localStorage.getItem('gobag_best')||'{}')}catch(e){}
+
+/* ---------------- HELPERS ---------------- */
+const ALL=()=>S.mode==='truck'?['main','gobag']:['main'];
+const qty=(id,z)=>S.packed[z][id]||0;
+const hasId=id=>ALL().some(z=>qty(id,z)>0);
+function totals(z){let w=0,v=0;for(const id in S.packed[z]){const it=ITEM[id],q=S.packed[z][id];w+=it.w*q;v+=it.v*q}return{w,v}}
+function findTag(tags,zones){for(const z of zones)for(const id in S.packed[z]){if(S.packed[z][id]>0&&ITEM[id].t.some(t=>tags.includes(t)))return ITEM[id]}return null}
+function findItem(fn){for(const z of ALL())for(const id in S.packed[z]){if(S.packed[z][id]>0&&fn(ITEM[id]))return ITEM[id]}return null}
+const fmtW=w=>(w<1?Math.round(w*1000)+' g':(+w.toFixed(1))+' kg');
+const fmtV=v=>(+v.toFixed(1))+' L';
+function fitReason(it){
+  if(it.truck&&S.mode==='foot')return '🛻 truck only';
+  if(qty(it.id,S.zone)>=it.max)return 'max packed';
+  const cap=CAP[S.mode][S.zone],tt=totals(S.zone);
+  if(tt.w+it.w>cap.w+1e-9)return 'too heavy';
+  if(tt.v+it.v>cap.v+1e-9)return 'no room';
+  return '';
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let AC;
+function beep(f=600,d=.07,type='square',v=.035){if(S.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d+.03)}catch(e){}}
+function toast(msg){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),1600)}
+function setDisColor(){document.documentElement.style.setProperty('--dis',S.dis?DIS[S.dis].c:'#ff8a1f')}
+function stopTimer(){if(S.timer){clearInterval(S.timer);S.timer=null}}
+
+document.getElementById('home').onclick=()=>{stopTimer();renderTitle()};
+document.getElementById('mute').onclick=e=>{S.muted=!S.muted;e.currentTarget.textContent=S.muted?'🔇':'🔊'};
+
+/* ---------------- SCREENS ---------------- */
+function renderTitle(){
+  S.dis=null;setDisColor();window.scrollTo(0,0);
+  app.innerHTML=`
+  <div class="stripes"></div>
+  <div class="center">
+    <h1 class="hero">GO<span>-</span>BAG</h1>
+    <div class="display" style="font-size:20px;color:var(--acc2)">PACK TO SURVIVE</div>
+    <p class="lead">Disaster is coming, and the clock is running. Pack the right gear before you have to leave, then see if it gets you through.</p>
+    <div class="row" style="margin-top:22px"><button class="btn" id="play">▶ Play</button></div>
+    <div class="howto">
+      <div><b>1 · Choose your player</b><span>Travel on foot with a backpack, or drive a truck that also carries a go-bag.</span></div>
+      <div><b>2 · Choose the disaster</b><span>Each disaster is its own level, with different warning time, hazards, and needs.</span></div>
+      <div><b>3 · Pack fast</b><span>Tap items to pack them. Watch your weight and space. Some things are just dead weight.</span></div>
+      <div><b>4 · Survive</b><span>Events test your bag. Missing gear costs health. Get graded S through D.</span></div>
+    </div>
+  </div>`;
+  document.getElementById('play').onclick=()=>{beep(700);renderMode()};
+}
+
+function renderMode(){
+  window.scrollTo(0,0);
+  app.innerHTML=`
+  <h2>Who are you?</h2><p style="color:var(--mute);margin:0">How you travel changes what you can carry and what can go wrong.</p>
+  <div class="cards">
+    <button class="card" data-m="foot">
+      <div class="big">🚶🎒</div><h3>On Foot</h3>
+      <ul><li>One backpack: <b>14 kg / 35 L</b></li><li>Every gram counts on a long walk</li><li>Traffic jams and empty gas stations can't stop you</li><li>Can't carry bulky items like water jugs, gas cans, or generators</li></ul>
+      <span class="tag">⏱ shorter packing time</span>
+    </button>
+    <button class="card" data-m="truck">
+      <div class="big">🛻</div><h3>Truck</h3>
+      <ul><li>Truck bed: <b>400 kg / 160 L</b></li><li>Plus a <b>12 kg go-bag</b> in the cab</li><li>Can carry bulk water, fuel, and a generator</li><li>Roads close, and if you have to leave the truck, only your go-bag comes with you</li></ul>
+      <span class="tag">⏱ more time to load</span>
+    </button>
+  </div>`;
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;beep(800);renderDisasters()});
+}
+
+function renderDisasters(){
+  window.scrollTo(0,0);
+  const m=MODES[S.mode];
+  app.innerHTML=`
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <div><h2>Choose your disaster</h2><p style="color:var(--mute);margin:0">Playing as <b>${m.icon} ${m.name}</b>. Each disaster is its own level.</p></div>
+    <button class="btn ghost small" id="chg">Change player</button>
+  </div>
+  <div class="cards">
+    ${Object.entries(DIS).map(([k,d])=>{const g=best[k+'_'+S.mode];return`
+    <button class="card dcard" style="--c:${d.c}" data-d="${k}">
+      ${g?`<div class="best">${g}</div>`:''}
+      <div class="big">${d.icon}</div><h3>${d.name}</h3>
+      <span class="tag">⚠ Warning: ${d.warn}</span>
+      <span class="tag">⏱ ${Math.round(BASE_TIME[S.mode]*d.time)}s to pack</span>
+    </button>`}).join('')}
+  </div>`;
+  document.getElementById('chg').onclick=renderMode;
+  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dis=b.dataset.d;setDisColor();beep(800);renderBrief()});
+}
+
+function renderBrief(){
+  window.scrollTo(0,0);
+  const d=DIS[S.dis],m=MODES[S.mode],secs=Math.round(BASE_TIME[S.mode]*d.time);
+  app.innerHTML=`
+  <div class="brief">
+    <div class="alert">⚠ Emergency alert · ${d.name}</div>
+    <h2>${d.icon} ${d.brief}</h2>
+    <div class="kv"><div>Warning time <b>${d.warn}</b></div><div>You have <b>${secs}s</b> to pack</div><div>Traveling <b>${m.icon} ${m.name}</b></div></div>
+    <div style="font-weight:700;margin-top:14px">What you know:</div>
+    <ul>${d.intel.map(i=>`<li>${i}</li>`).join('')}</ul>
+    ${S.mode==='truck'?`<p style="color:var(--acc2);font-size:14px">🛻 Tip: switch between <b>Truck bed</b> and <b>Go-bag</b> while packing. If you have to abandon the truck, only the go-bag comes with you.</p>`:`<p style="color:var(--acc2);font-size:14px">🎒 Tip: a heavy pack slows you down. Try to stay under about 85% of your limit.</p>`}
+    <div class="row" style="justify-content:flex-start;margin-top:16px">
+      <button class="btn" id="go">Start packing ⏱</button>
+      <button class="btn ghost" id="back">Back</button>
+    </div>
+  </div>`;
+  document.getElementById('back').onclick=renderDisasters;
+  document.getElementById('go').onclick=startPacking;
+}
+
+function startPacking(){
+  beep(900,.12);
+  S.packed={main:{},gobag:{}};S.zone='main';S.info=null;
+  S.order=shuffle(ITEMS);
+  S.total=S.t=Math.round(BASE_TIME[S.mode]*DIS[S.dis].time);
+  renderPack();
+  stopTimer();
+  S.timer=setInterval(()=>{
+    S.t--;const el=document.getElementById('time');
+    if(el){el.textContent=fmtTime(S.t);if(S.t<=10){el.classList.add('urgent');beep(S.t<=3?1100:880,.05)}}
+    if(S.t<=0){stopTimer();depart(true)}
+  },1000);
+}
+const fmtTime=t=>`${Math.floor(t/60)}:${String(Math.max(0,t)%60).padStart(2,'0')}`;
+
+function renderPack(){
+  const d=DIS[S.dis],m=MODES[S.mode],cap=CAP[S.mode][S.zone],tt=totals(S.zone);
+  const wp=Math.min(100,tt.w/cap.w*100),vp=Math.min(100,tt.v/cap.v*100);
+  const col=p=>p>85?'var(--bad)':p>65?'var(--acc2)':'var(--good)';
+  const zoneBtns=S.mode==='truck'?`<div class="zones">${Object.entries(m.zoneName).map(([z,n])=>`<button data-z="${z}" class="${S.zone===z?'on':''}">${z==='main'?'🛻':'🎒'} ${n}</button>`).join('')}</div>`:'';
+  const list=Object.entries(S.packed[S.zone]).filter(([,q])=>q>0);
+  const sy=window.scrollY;
+  app.innerHTML=`
+  <div class="hud">
+    <div class="hudrow">
+      <div class="timer ${S.t<=10?'urgent':''}" id="time">${fmtTime(S.t)}</div>
+      <div class="meters">
+        <div class="meter">WEIGHT ${fmtW(tt.w)} / ${cap.w} kg<div class="bar"><div class="fill" style="width:${wp}%;background:${col(wp)}"></div></div></div>
+        <div class="meter">SPACE ${fmtV(tt.v)} / ${cap.v} L<div class="bar"><div class="fill" style="width:${vp}%;background:${col(vp)}"></div></div></div>
+      </div>
+      ${zoneBtns}
+      <button class="btn small" id="leave">Leave now →</button>
+    </div>
+  </div>
+  <div class="packlayout">
+    <div class="shelf" id="shelf">${S.order.map(itemCard).join('')}</div>
+    <div class="side">
+      <h4>${d.icon} ${m.zoneName[S.zone]} (${list.reduce((a,[,q])=>a+q,0)})</h4>
+      <div class="info" id="info">${S.info?infoHTML(S.info):'Hover over or tap an item to learn about it.'}</div>
+      <ul class="baglist">${list.length?list.map(([id,q])=>`<li><span>${ITEM[id].e} ${ITEM[id].n}${q>1?' ×'+q:''}</span><span>${fmtW(ITEM[id].w*q)}</span></li>`).join(''):'<li style="color:var(--mute)">Empty</li>'}</ul>
+    </div>
+  </div>`;
+  window.scrollTo(0,sy);
+  document.getElementById('leave').onclick=()=>{stopTimer();depart(false)};
+  app.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{S.zone=b.dataset.z;beep(500);renderPack()});
+  const shelf=document.getElementById('shelf');
+  shelf.onclick=e=>{
+    const rm=e.target.closest('[data-rm]');
+    if(rm){const id=rm.dataset.rm;S.packed[S.zone][id]--;if(!S.packed[S.zone][id])delete S.packed[S.zone][id];S.info=id;beep(300);renderPack();return}
+    const c=e.target.closest('.item');if(!c)return;
+    const it=ITEM[c.dataset.id],why=fitReason(it);S.info=it.id;
+    if(why){beep(160,.12,'sawtooth');toast(`${it.n}: ${why}`);renderPack();return}
+    S.packed[S.zone][it.id]=(S.packed[S.zone][it.id]||0)+1;beep(660+Math.random()*200);renderPack();
+  };
+  shelf.onmouseover=e=>{const c=e.target.closest('.item');if(c&&S.info!==c.dataset.id){S.info=c.dataset.id;document.getElementById('info').innerHTML=infoHTML(S.info)}};
+}
+function infoHTML(id){const it=ITEM[id];return `<b>${it.e} ${it.n}</b> · <span class="mono">${fmtW(it.w)} · ${fmtV(it.v)}</span><br>${it.d}`}
+function itemCard(it){
+  const q=qty(it.id,S.zone),why=fitReason(it);
+  const otherZ=S.mode==='truck'?(S.zone==='main'?'gobag':'main'):null;
+  const oq=otherZ?qty(it.id,otherZ):0;
+  return `<div class="item ${q?'packed':''} ${why&&!q?'nofit':''}" data-id="${it.id}" role="button" tabindex="0">
+    ${q?`<span class="badge">×${q}</span><span class="minus" data-rm="${it.id}" aria-label="Remove">−</span>`:oq?`<span class="other">${otherZ==='gobag'?'🎒':'🛻'}×${oq}</span>`:''}
+    <span class="emo">${it.e}</span><span class="nm">${it.n}</span>
+    ${why&&!q?`<span class="why">${why}</span>`:''}
+    <span class="st">${fmtW(it.w)} · ${fmtV(it.v)}</span>
+  </div>`;
+}
+
+/* ---------------- JOURNEY ---------------- */
+function evaluate(ev){
+  if(ev.check){const r=ev.check();return {...r,note:r.note||(r.ok?ev.ok:ev.fail)}}
+  const zones=ev.zone==='gobag'?['gobag']:ALL();
+  const by=[],miss=[];
+  for(const g of ev.need){const h=findTag(g,zones);h?by.push(h):miss.push(g)}
+  return {ok:!miss.length,by,miss,note:miss.length?ev.fail:ev.ok};
+}
+function depart(timeout){
+  const d=DIS[S.dis];
+  let evs=[U.supply,...d.events.filter(e=>!e.mode||e.mode===S.mode),...MODE_EV[S.mode],U.injury,U.meds,U.docs];
+  evs=evs.filter(e=>!e.onlyIf||e.onlyIf());
+  S.evs=evs;S.res=evs.map(evaluate);S.ei=0;S.health=100;S.timeout=timeout;S.used=S.total-Math.max(0,S.t);
+  if(timeout){beep(200,.4,'sawtooth')}
+  renderJourney();
+}
+function renderJourney(){
+  window.scrollTo(0,0);
+  const ev=S.evs[S.ei],r=S.res[S.ei],n=S.evs.length;
+  if(!r.ok)S.health=Math.max(0,S.health-(ev.dmg||0));
+  r.applied=true;
+  r.ok?beep(880,.1,'triangle',.05):beep(180,.25,'sawtooth',.04);
+  const hpCol=S.health>60?'var(--good)':S.health>30?'var(--acc2)':'var(--bad)';
+  const who=S.mode==='truck'?(ev.zone==='gobag'||S.ei>S.evs.indexOf(MODE_EV.truck[1])&&S.evs.includes(MODE_EV.truck[1])?'🚶':'🛻'):'🚶';
+  const missTxt=r.miss&&r.miss.length?`<div style="font-size:13px;margin-top:6px;color:#ffb3b3">Missing: ${r.miss.map(g=>g.map(t=>LABEL[t]||t).join(' or ')).join(', ')}</div>`:'';
+  const byTxt=r.by&&r.by.length?`<div style="font-size:13px;margin-top:6px;color:#9be7c0">Saved by: ${r.by.map(i=>i.e+' '+i.n).join(', ')}</div>`:'';
+  app.innerHTML=`
+  ${S.ei===0&&S.timeout?`<div class="event" style="border-color:var(--bad);padding:12px 18px"><b style="color:var(--bad)">⏰ Time's up!</b> You leave with whatever you managed to pack.</div>`:''}
+  <div class="road"><div class="who" style="left:${6+S.ei/(n)*82}%">${who}</div><div class="goal">🏫</div></div>
+  <div class="hp">HEALTH<div class="bar"><div class="fill" style="width:${S.health}%;background:${hpCol}"></div></div>${S.health}</div>
+  <div class="event">
+    <div class="num">EVENT ${S.ei+1} / ${n}</div>
+    <h3>${ev.title}</h3>
+    <p>${ev.text}</p>
+    <div class="outcome ${r.ok?'ok':'bad'}">
+      <div class="h">${r.ok?'✅ You were ready':'❌ You weren\'t prepared'}</div>
+      <div>${r.note}</div>${byTxt}${missTxt}
+      ${!r.ok&&ev.dmg?`<div class="dmg" style="margin-top:6px">−${ev.dmg} health</div>`:''}
+    </div>
+    <div class="row" style="justify-content:flex-start;margin-top:16px">
+      <button class="btn" id="next">${S.ei<n-1?'Continue →':'See results'}</button>
+      ${S.ei<n-1?'<button class="btn ghost small" id="skip">Skip to results</button>':''}
+    </div>
+  </div>`;
+  document.getElementById('next').onclick=()=>{if(S.ei<n-1){S.ei++;renderJourney()}else renderResults()};
+  const sk=document.getElementById('skip');
+  if(sk)sk.onclick=()=>{for(let i=S.ei+1;i<n;i++){if(!S.res[i].ok)S.health=Math.max(0,S.health-(S.evs[i].dmg||0))}S.ei=n-1;renderResults()};
+}
+
+/* ---------------- RESULTS ---------------- */
+function renderResults(){
+  window.scrollTo(0,0);
+  const d=DIS[S.dis],ess=[...CORE,...d.extra];
+  const have=ess.filter(e=>findTag(e.t,ALL())),miss=ess.filter(e=>!findTag(e.t,ALL()));
+  const cov=Math.round(have.length/ess.length*100);
+  const score=Math.round(S.health*.5+cov*.5);
+  const g=score>=92?'S':score>=80?'A':score>=65?'B':score>=50?'C':'D';
+  const msg={S:'Textbook preparedness. You could teach this.',A:'Well prepared, with only a few small gaps.',B:'You made it, but it was rougher than it needed to be.',C:'You got through it the hard way. Check the gaps below.',D:'This bag let you down. Learn from it and try again.'}[g];
+  const key=S.dis+'_'+S.mode,order='SABCD';
+  if(!best[key]||order.indexOf(g)<order.indexOf(best[key])){best[key]=g;try{localStorage.setItem('gobag_best',JSON.stringify(best))}catch(e){}}
+  let junkW=0;const junk=[];
+  for(const z of ALL())for(const id in S.packed[z]){if(ITEM[id].t.includes('junk')||ITEM[id].t.includes('candle')){junkW+=ITEM[id].w*S.packed[z][id];if(!junk.includes(ITEM[id]))junk.push(ITEM[id])}}
+  const usb=hasId('usb');
+  app.innerHTML=`
+  <div class="center">
+    <div style="font-family:'IBM Plex Mono';color:var(--mute)">${d.icon} ${d.name.toUpperCase()} · ${MODES[S.mode].icon} ${MODES[S.mode].name.toUpperCase()}</div>
+    <div class="grade">${g}</div>
+    <div class="display" style="font-size:20px">${msg}</div>
+    <div class="stats">
+      <div><b>${score}</b><span>Score</span></div>
+      <div><b>${S.health}</b><span>Health left</span></div>
+      <div><b>${cov}%</b><span>Essentials packed</span></div>
+      <div><b>${S.used}s</b><span>Time used / ${S.total}s</span></div>
+    </div>
+  </div>
+  ${miss.length?`<div class="sect"><h4>❌ Essentials you missed</h4><ul>${miss.map(e=>`<li><b>${e.l}:</b> ${e.why}</li>`).join('')}</ul></div>`:`<div class="sect"><h4>✅ Every essential packed</h4><ul><li>You covered the basics and every ${d.name.toLowerCase()}-specific need.</li></ul></div>`}
+  ${junk.length?`<div class="sect"><h4>🪨 Dead weight: ${fmtW(junkW)}</h4><ul><li>${junk.map(i=>i.e+' '+i.n).join(', ')} didn't help you survive.${junk.some(i=>i.id==='candles')?' <b>Candles</b> are a fire risk after disasters; flashlights are safer.':''}</li></ul></div>`:''}
+  ${usb?`<div class="sect"><h4>💾 Nice touch</h4><ul><li>Digitized family photos weigh nothing and can't be replaced. That's a smart way to save memories.</li></ul></div>`:''}
+  <div class="sect"><h4>📋 How it went</h4><ul class="recap">${S.evs.map((e,i)=>`<li>${S.res[i].ok?'✅':'❌'} ${e.title}${!S.res[i].ok&&e.dmg?` <span class="mono" style="color:var(--bad)">−${e.dmg}</span>`:''}</li>`).join('')}</ul></div>
+  <div class="sect"><h4>${d.icon} ${d.name} survival tips</h4><ul>${d.tips.map(t=>`<li>${t}</li>`).join('')}</ul>
+    <p style="font-size:13px;color:var(--mute);margin:10px 0 0">Build your real kit: <a href="https://www.ready.gov/kit" target="_blank" rel="noopener">ready.gov/kit</a></p></div>
+  <div class="row" style="margin-top:18px">
+    <button class="btn" id="retry">↻ Retry ${d.name}</button>
+    <button class="btn ghost" id="other">Next disaster</button>
+    <button class="btn ghost" id="swap">Play as ${S.mode==='foot'?'🛻 Truck':'🚶 On Foot'}</button>
+  </div>`;
+  beep(g==='S'||g==='A'?1200:400,.3,'triangle',.05);
+  document.getElementById('retry').onclick=renderBrief;
+  document.getElementById('other').onclick=renderDisasters;
+  document.getElementById('swap').onclick=()=>{S.mode=S.mode==='foot'?'truck':'foot';renderBrief()};
+}
+
+renderTitle();
+</script>
+</body>
+</html>

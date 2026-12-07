@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sandrider: Worm Maze</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#ff8a2a;--text:#f6e2bd;--dim:#b89466}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#3a2214,#140a06 70%) fixed;color:var(--text);font-family:'Press Start 2P',monospace}
+body{display:flex;flex-direction:column;align-items:center;padding:14px 10px 24px;gap:12px;-webkit-user-select:none;user-select:none}
+h1{font-size:18px;margin:4px 0 0;color:var(--accent);letter-spacing:1px;text-shadow:3px 3px 0 #000;text-align:center}
+.hud{display:flex;gap:18px;align-items:center;font-size:10px;flex-wrap:wrap;justify-content:center}
+.hud b{color:var(--accent);font-weight:normal}
+.bar{width:150px;height:14px;border:2px solid var(--text);background:#000;position:relative;display:inline-block;vertical-align:middle}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--accent)}
+.stage{position:relative;border:4px solid #000;box-shadow:0 0 0 4px #5a3a22,8px 8px 0 4px #000;touch-action:none}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.overlay{position:absolute;inset:0;background:rgba(20,10,5,.84);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:16px}
+.overlay.hidden{display:none}
+.overlay h2{font-size:18px;color:var(--accent);margin:0;text-shadow:3px 3px 0 #000;line-height:1.4}
+.overlay p{font-size:9px;line-height:1.9;margin:0;max-width:440px}
+button{font-family:inherit;font-size:11px;background:var(--accent);color:#1b0f0a;border:0;padding:10px 16px;box-shadow:4px 4px 0 #000;cursor:pointer}
+button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+.pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px;touch-action:none}
+.pad button{font-size:16px;padding:0;background:#5a3a22;color:var(--text)}
+.help{font-size:8px;color:var(--dim);text-align:center;line-height:2;max-width:560px}
+</style>
+</head>
+<body>
+<h1>SANDRIDER</h1>
+<div class="hud">
+  <span>LEVEL <b id="lv">1</b></span>
+  <span>SPICE <b id="sc">0</b></span>
+  <span>BEST <b id="bs">0</b></span>
+  <span>STORM <span class="bar"><i id="tb"></i></span></span>
+</div>
+<div class="stage" id="stage">
+  <canvas id="c"></canvas>
+  <div class="overlay" id="ov">
+    <h2 id="ovT"></h2>
+    <p id="ovP"></p>
+    <button id="ovB"></button>
+  </div>
+</div>
+<div class="pad" id="pad">
+  <span></span><button data-d="up" aria-label="Up">▲</button><span></span>
+  <button data-d="left" aria-label="Left">◀</button><button data-d="down" aria-label="Down">▼</button><button data-d="right" aria-label="Right">▶</button>
+</div>
+<div class="help">ARROWS / WASD / SWIPE TO STEER · SPACE TO PAUSE<br>PRESS BACKWARD TO FLIP THE WORM — ITS TAIL BECOMES ITS HEAD</div>
+
+<script>
+const T=16, CW=10, CH=7, TW=CW*2+1, TH=CH*2+1, W=TW*T, H=TH*T;
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+cv.width=W; cv.height=H; ctx.imageSmoothingEnabled=false;
+const bg=document.createElement('canvas'); bg.width=W; bg.height=H;
+const bctx=bg.getContext('2d');
+
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const OPP={up:'down',down:'up',left:'right',right:'left'};
+const ANG={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2};
+const START={x:1,y:TH-2}, EXIT={x:TW-1,y:1};
+
+let grid,worm,dir,want,spice,level=1,score=0,levelStartScore=0,timeLeft,timeMax,stepMs;
+let state='title',acc=0,last=0,started=false,blocked=false,particles=[],storm=[],moveCount=0,best=0;
+try{best=+localStorage.getItem('sandrider-best')||0}catch(e){}
+
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- maze ---------- */
+function genMaze(){
+  grid=Array.from({length:TH},()=>Array(TW).fill(1));
+  const vis=Array.from({length:CH},()=>Array(CW).fill(false));
+  const stack=[[0,CH-1]]; vis[CH-1][0]=true; grid[2*(CH-1)+1][1]=0;
+  while(stack.length){
+    const [cx,cy]=stack[stack.length-1];
+    const opts=shuffle(Object.values(DIRS)).filter(([dx,dy])=>{
+      const nx=cx+dx,ny=cy+dy;return nx>=0&&ny>=0&&nx<CW&&ny<CH&&!vis[ny][nx]});
+    if(!opts.length){stack.pop();continue}
+    const [dx,dy]=opts[0],nx=cx+dx,ny=cy+dy;
+    vis[ny][nx]=true;
+    grid[2*cy+1+dy][2*cx+1+dx]=0; grid[2*ny+1][2*nx+1]=0;
+    stack.push([nx,ny]);
+  }
+  // braid: knock out some dead ends so there are loops
+  const p=Math.max(0.1,0.55-(level-1)*0.1);
+  for(let cy=0;cy<CH;cy++)for(let cx=0;cx<CW;cx++){
+    const tx=2*cx+1,ty=2*cy+1;
+    const open=Object.values(DIRS).filter(([dx,dy])=>grid[ty+dy][tx+dx]===0).length;
+    if(open===1&&Math.random()<p){
+      const walls=shuffle(Object.values(DIRS)).filter(([dx,dy])=>{
+        const nx=cx+dx,ny=cy+dy;return nx>=0&&ny>=0&&nx<CW&&ny<CH&&grid[ty+dy][tx+dx]===1});
+      if(walls.length){const [dx,dy]=walls[0];grid[ty+dy][tx+dx]=0}
+    }
+  }
+  grid[EXIT.y][EXIT.x]=2;
+}
+
+function placeSpice(n){
+  const free=[];
+  for(let y=0;y<TH;y++)for(let x=0;x<TW;x++)
+    if(grid[y][x]===0&&Math.abs(x-START.x)+Math.abs(y-START.y)>4&&!(x===TW-2&&y===1))free.push({x,y});
+  spice=shuffle(free).slice(0,n);
+}
+
+/* ---------- background art ---------- */
+function px(c,col,x,y,w=1,h=1){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function isRock(x,y){return x<0||y<0||x>=TW||y>=TH||grid[y][x]===1}
+function drawBg(){
+  const c=bctx;
+  for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){
+    const X=x*T,Y=y*T;
+    px(c,'#e3b26b',X,Y,T,T);
+    // dune ripple
+    const ry=2+rnd(10);
+    px(c,'#edc283',X+2+rnd(4),Y+ry,6+rnd(5),1);
+    px(c,'#d39d55',X+3+rnd(4),Y+ry+1,5+rnd(4),1);
+    for(let k=0;k<5;k++)px(c,Math.random()<.5?'#d39d55':'#f0c98e',X+rnd(T),Y+rnd(T));
+    // shadow cast by rock above / left
+    if(isRock(x,y-1))px(c,'rgba(90,45,15,.35)',X,Y,T,3);
+    if(isRock(x-1,y))px(c,'rgba(90,45,15,.25)',X,Y,2,T);
+  }
+  for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){
+    if(grid[y][x]!==1)continue;
+    const X=x*T,Y=y*T;
+    px(c,'#8a5530',X,Y,T,T);
+    if(!isRock(x,y-1))px(c,'#b5743f',X,Y,T,3);
+    if(!isRock(x-1,y))px(c,'#a0653a',X,Y,2,T);
+    if(!isRock(x,y+1)){px(c,'#4e2d18',X,Y+T-4,T,4);px(c,'#3a2010',X,Y+T-1,T,1)}
+    if(!isRock(x+1,y))px(c,'#5e3720',X+T-2,Y,2,T);
+    // cracks & pebbles
+    px(c,'#6a3f22',X+3+rnd(8),Y+5+rnd(4),3,1);
+    px(c,'#6a3f22',X+4+rnd(8),Y+7+rnd(3),1,2);
+    px(c,'#9c6438',X+2+rnd(11),Y+4+rnd(6),2,1);
+  }
+  // exit: carved gate in the canyon wall
+  const X=EXIT.x*T,Y=EXIT.y*T;
+  px(c,'#e3b26b',X,Y,T,T);
+  px(c,'#5e3720',X+T-3,Y,3,T);
+}
+
+/* ---------- game flow ---------- */
+function startLevel(){
+  genMaze(); placeSpice(5+level); drawBg();
+  worm=[{...START},{...START},{...START}];
+  dir=null;want=null;started=false;blocked=false;particles=[];storm=[];
+  timeMax=Math.max(25,55-(level-1)*5); timeLeft=timeMax;
+  stepMs=Math.max(85,160-(level-1)*12);
+  levelStartScore=score; acc=0; moveCount=0;
+  state='play'; hideOverlay(); updateHud();
+}
+
+function cellFree(x,y,growing){
+  if(x<0||y<0||x>=TW||y>=TH||grid[y][x]===1)return false;
+  const body=growing?worm:worm.slice(0,-1);
+  return !body.some(s=>s.x===x&&s.y===y);
+}
+function canMove(d){
+  const h=worm[0],nx=h.x+DIRS[d][0],ny=h.y+DIRS[d][1];
+  return cellFree(nx,ny,spice.some(s=>s.x===nx&&s.y===ny));
+}
+function dirFrom(a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  return dx>0?'right':dx<0?'left':dy>0?'down':'up';
+}
+function step(){
+  if(!want)return;
+  if(dir&&want===OPP[dir]){
+    worm.reverse();
+    const a=worm[0],b=worm[1];
+    dir=(a.x===b.x&&a.y===b.y)?want:dirFrom(b,a);
+    want=dir; sfx('flip');
+  }
+  if(canMove(want))dir=want;
+  if(!dir||!canMove(dir)){ if(!blocked)sfx('bump'); blocked=true; return; }
+  blocked=false;
+  const h=worm[0],nx=h.x+DIRS[dir][0],ny=h.y+DIRS[dir][1];
+  worm.unshift({x:nx,y:ny}); moveCount++;
+  const si=spice.findIndex(s=>s.x===nx&&s.y===ny);
+  if(si>=0){
+    spice.splice(si,1); score+=10; timeLeft=Math.min(timeMax,timeLeft+3);
+    sfx('spice'); burst(nx,ny);
+  } else worm.pop();
+  if(grid[ny][nx]===2)win();
+}
+function win(){
+  const bonus=Math.ceil(timeLeft)*2; score+=bonus; saveBest();
+  state='won'; sfx('win');
+  showOverlay('CANYON CLEARED!',`Spice this level: ${score-levelStartScore-bonus} · Storm bonus: +${bonus}<br>Next level: faster worm, fewer shortcuts, less time.`,'NEXT LEVEL ▶',()=>{level++;startLevel()});
+}
+function lose(){
+  state='lost'; saveBest(); sfx('lose');
+  showOverlay('THE STORM CAUGHT YOU',`You reached level ${level} with ${score} spice.`,'RIDE AGAIN',()=>{level=1;score=0;startLevel()});
+}
+function saveBest(){ if(score>best){best=score;try{localStorage.setItem('sandrider-best',best)}catch(e){}} updateHud(); }
+
+/* ---------- drawing ---------- */
+function drawSeg(cx,cy,s,col){
+  const x=cx-s/2,y=cy-s/2;
+  ctx.fillStyle='#5a321b';ctx.fillRect(x,y-1,s,s+2);ctx.fillRect(x-1,y,s+2,s);
+  ctx.fillStyle=col;ctx.fillRect(x+1,y,s-2,s);ctx.fillRect(x,y+1,s,s-2);
+  ctx.fillStyle='#e8b57f';ctx.fillRect(x+2,y+1,s-4,1);
+  ctx.fillStyle='#8f5a36';ctx.fillRect(x+1,y+s-2,s-2,1);
+}
+function drawWorm(t){
+  const n=worm.length;
+  const C=i=>({x:worm[i].x*T+T/2,y:worm[i].y*T+T/2});
+  // connectors
+  for(let i=0;i<n-1;i++){
+    const a=C(i),b=C(i+1); if(a.x===b.x&&a.y===b.y)continue;
+    const s=i>=n-3?8:10;
+    ctx.fillStyle='#5a321b';
+    ctx.fillRect(Math.min(a.x,b.x)-s/2-1,Math.min(a.y,b.y)-s/2-1,Math.abs(a.x-b.x)+s+2,Math.abs(a.y-b.y)+s+2);
+    ctx.fillStyle='#a8693d';
+    ctx.fillRect(Math.min(a.x,b.x)-s/2,Math.min(a.y,b.y)-s/2,Math.abs(a.x-b.x)+s,Math.abs(a.y-b.y)+s);
+  }
+  for(let i=n-1;i>=1;i--){
+    const c=C(i),fromTail=n-1-i;
+    const s=fromTail===0?8:fromTail===1?10:fromTail===2?12:14;
+    drawSeg(c.x,c.y,s,i%2?'#c98b5a':'#b67848');
+  }
+  // head
+  const h=C(0),face=dir||'right',open=(moveCount%2===0)&&!blocked?1:0;
+  ctx.save();ctx.translate(h.x,h.y);ctx.rotate(ANG[face]);
+  ctx.fillStyle='#5a321b';ctx.fillRect(-8,-7,16,14);ctx.fillRect(-7,-8,14,16);
+  ctx.fillStyle='#d6995f';ctx.fillRect(-7,-7,14,14);ctx.fillRect(-6,-8,12,1);ctx.fillRect(-6,7,12,1);
+  ctx.fillStyle='#8f5a36';ctx.fillRect(-4,-7,1,14);
+  ctx.fillStyle='#2a0f08';ctx.fillRect(2-open,-5-open,6+open,10+open*2);
+  ctx.fillStyle='#f6ead0';
+  for(let k=0;k<3;k++){ctx.fillRect(2+k*2-open,-5-open,1,2);ctx.fillRect(3+k*2-open,4+open,1,1+open)}
+  ctx.fillRect(7,-3,1,1);ctx.fillRect(7,2,1,1);
+  ctx.restore();
+  // rider (stays upright) on second segment
+  const r=n>1?C(1):h, wave=Math.floor(t/150)%2;
+  const back=dir?-DIRS[dir][0]:-1;
+  const rx=r.x-3,ry=r.y-11;
+  px(ctx,'#c0392b',back<0?rx-3-wave:rx+6,ry+5,4+wave,2);   // scarf
+  px(ctx,'#2b1a10',rx-1,ry+3,8,9);                            // outline
+  px(ctx,'#6b4a32',rx,ry+4,6,7);                              // cloak
+  px(ctx,'#7f5a3d',rx+1,ry+5,2,5);
+  px(ctx,'#2b1a10',rx,ry-1,6,6);                              // hood outline
+  px(ctx,'#5a3c28',rx+1,ry,4,4);                              // hood
+  px(ctx,'#e0b48a',rx+2,ry+2,2,2);                            // face
+  px(ctx,'#c0392b',rx+1,ry+4,4,1);                            // scarf wrap
+}
+function drawExit(t){
+  const X=EXIT.x*T,Y=EXIT.y*T,on=Math.floor(t/300)%2;
+  px(ctx,'#3a2a1e',X+6,Y+3,2,12);
+  px(ctx,on?'#7fd36b':'#3f8a35',X+8,Y+3,6,4);
+  if(on){px(ctx,'rgba(127,211,107,.35)',X+2,Y,T-2,9)}
+  px(ctx,'#f6e2bd',X+7,Y+2,1,1);
+}
+function drawSpice(t){
+  for(const s of spice){
+    const X=s.x*T+T/2,Y=s.y*T+T/2,f=Math.floor(t/180+s.x+s.y)%4;
+    px(ctx,'rgba(255,138,42,.25)',X-5,Y-5,10,10);
+    px(ctx,'#b84a12',X-3,Y-1,6,2);px(ctx,'#b84a12',X-1,Y-3,2,6);
+    px(ctx,'#ff8a2a',X-2,Y-1,4,2);px(ctx,'#ff8a2a',X-1,Y-2,2,4);
+    px(ctx,'#ffd27a',X-1,Y-1,1,1);
+    if(f===0)px(ctx,'#fff3c4',X+3,Y-4,1,1);
+    if(f===2)px(ctx,'#fff3c4',X-4,Y+3,1,1);
+  }
+}
+function burst(x,y){for(let i=0;i<12;i++)particles.push({x:x*T+8,y:y*T+8,vx:(Math.random()-.5)*2.4,vy:(Math.random()-.5)*2.4,l:24})}
+function drawParticles(){
+  particles=particles.filter(p=>p.l>0);
+  for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.l--;px(ctx,p.l>12?'#ffd27a':'#ff8a2a',Math.round(p.x),Math.round(p.y),2,2)}
+}
+function drawStorm(){
+  const k=state==='play'&&started?Math.max(0,1-timeLeft/12):0;
+  if(k<=0)return;
+  while(storm.length<k*140)storm.push({x:Math.random()*W,y:Math.random()*H,v:2+Math.random()*4,len:3+rnd(6)});
+  storm.length=Math.floor(k*140);
+  ctx.fillStyle=`rgba(190,120,50,${k*.38})`;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,225,170,.7)';
+  for(const s of storm){s.x+=s.v;s.y+=s.v*.15;if(s.x>W){s.x=-8;s.y=Math.random()*H}ctx.fillRect(Math.round(s.x),Math.round(s.y),s.len,1)}
+}
+function render(t){
+  ctx.drawImage(bg,0,0);
+  drawExit(t);drawSpice(t);drawWorm(t);drawParticles();drawStorm();
+  if(state==='play'&&!started){
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(W/2-92,H-22,184,14);
+    ctx.fillStyle='#f6e2bd';ctx.font='8px "Press Start 2P", monospace';ctx.textAlign='center';
+    ctx.fillText('PRESS A DIRECTION',W/2,H-12);
+  }
+}
+
+/* ---------- loop ---------- */
+function loop(t){
+  const dt=Math.min(100,t-(last||t));last=t;
+  if(state==='play'&&started){
+    acc+=dt;while(acc>=stepMs&&state==='play'){acc-=stepMs;step()}
+    if(state==='play'){timeLeft-=dt/1000;if(timeLeft<=0){timeLeft=0;lose()}}
+    updateHud();
+  }
+  if(grid)render(t);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- HUD / overlay ---------- */
+const $=id=>document.getElementById(id);
+function updateHud(){
+  $('lv').textContent=level;$('sc').textContent=score;$('bs').textContent=best;
+  $('tb').style.width=(timeMax?timeLeft/timeMax*100:100)+'%';
+}
+let ovAction=null;
+function showOverlay(t,p,b,a){$('ovT').innerHTML=t;$('ovP').innerHTML=p;$('ovB').textContent=b;ovAction=a;$('ov').classList.remove('hidden')}
+function hideOverlay(){$('ov').classList.add('hidden')}
+$('ovB').addEventListener('click',()=>{ensureAudio();ovAction&&ovAction()});
+function togglePause(){
+  if(state==='play'){state='paused';showOverlay('PAUSED','The storm waits for no one... except you, right now.','RESUME',()=>{state='play';hideOverlay()})}
+  else if(state==='paused'){state='play';hideOverlay()}
+}
+
+/* ---------- input ---------- */
+function setWant(d){if(state!=='play')return;ensureAudio();want=d;started=true}
+const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
+addEventListener('keydown',e=>{
+  if(KEYS[e.key]){e.preventDefault();setWant(KEYS[e.key])}
+  else if(e.key===' '||e.key==='p'||e.key==='P'){e.preventDefault();togglePause()}
+  else if(e.key==='Enter'&&!$('ov').classList.contains('hidden')){ensureAudio();ovAction&&ovAction()}
+});
+document.querySelectorAll('#pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();setWant(b.dataset.d)}));
+let ts=null;
+const stage=$('stage');
+stage.addEventListener('touchstart',e=>{const t=e.touches[0];ts={x:t.clientX,y:t.clientY}},{passive:true});
+stage.addEventListener('touchend',e=>{
+  if(!ts)return;const t=e.changedTouches[0],dx=t.clientX-ts.x,dy=t.clientY-ts.y;ts=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
+  setWant(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
+});
+
+/* ---------- sound ---------- */
+let ac=null;
+function ensureAudio(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function sfx(type){
+  if(!ac)return;
+  try{
+    const f={spice:[660,1320],flip:[200,420],win:[523,1568],lose:[330,70],bump:[120,80]}[type];
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime,d=type==='win'||type==='lose'?.45:.14;
+    o.type='square';o.frequency.setValueAtTime(f[0],t);o.frequency.exponentialRampToValueAtTime(f[1],t+d);
+    g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d+.05);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.06);
+  }catch(e){}
+}
+
+/* ---------- sizing ---------- */
+function fit(){
+  const maxW=Math.min(innerWidth-36,1100),maxH=innerHeight-250;
+  let s=Math.min(maxW/W,Math.max(maxH/H,1));
+  if(s>=2)s=Math.floor(s);
+  cv.style.width=W*s+'px';cv.style.height=H*s+'px';
+}
+addEventListener('resize',fit);fit();
+
+/* ---------- boot ---------- */
+genMaze();placeSpice(6);drawBg();worm=[{...START},{...START},{...START}];spice=spice||[];
+showOverlay('SANDRIDER','Ride the great worm out of the canyon maze before the sandstorm buries you.<br><br>The worm never stops moving. Steer early — your next turn is saved until a passage opens. Press backward to flip the worm end-to-end.<br><br>Grab <span style="color:#ff8a2a">spice</span> for points and +3s, but every bite makes your worm longer.','START RIDE',()=>{level=1;score=0;startLevel()});
+updateHud();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
