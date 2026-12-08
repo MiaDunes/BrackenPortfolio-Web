@@ -370,3 +370,11 @@
     flex-wrap: nowrap;
   }
 }
+
+/* Scan Inspection Relief: film at the top of the project page */
+.cs-figure video {
+  width: 100%;
+  display: block;
+  border-radius: 1em;
+  background-color: #0b1626;
+}
