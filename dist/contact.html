@@ -4,9 +4,9 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link rel="icon" type="image/x-icon" href="images/favicon.ico">
-        <title>Mia's Portfolio</title>
+        <title>Contact | Mia Bracken</title>
         <meta name="author" content="Mia C. Bracken">
-        <meta name="description" content="Project Home Page.">
+        <meta name="description" content="Contact Mia Bracken, Product and Creative Technologist, about roles, freelance projects and collaborations.">
         <link rel="stylesheet" href="./css/style.css">
 
 
@@ -32,36 +32,47 @@
          </header>
 
 
-         <section>
-            <div class="flex-container">
-                <div class="text-container">
+         <section class="contact-section">
+            <div class="contact-layout">
+                <div class="contact-intro">
                     <h2>Contact Me</h2>
-                    <p><a class="email-link" href="mailto:mcbracke2@gmail.com">mcbracke2@gmail.com</a></p>
-         
-                <a href="gallery.html" class="cta-button">See My Work</a>
-                   
+                    <p>I&rsquo;m open to creative technology and product roles, freelance projects and collaborations. Send me a note and I&rsquo;ll get back to you soon.</p>
+                    <a href="gallery.html" class="cta-button cta-secondary">See My Work</a>
                 </div>
+
+                <!-- CONTACT FORM: messages are emailed to Mia through Web3Forms (web3forms.com).
+                     The access key below connects it to Mia's Web3Forms account.
+                     The key is safe to have in public code. -->
+                <form class="contact-form" id="contact-form" action="https://api.web3forms.com/submit" method="POST">
+                    <input type="hidden" name="access_key" value="f2c45de7-0142-4ea8-8349-374f350e0251">
+                    <input type="hidden" name="subject" value="New inquiry from your portfolio">
+                    <input type="hidden" name="from_name" value="Mia Bracken Portfolio">
+                    <!-- Spam trap: people never see this box, bots fill it in -->
+                    <input type="checkbox" name="botcheck" class="contact-trap" tabindex="-1" autocomplete="off">
+
+                    <label for="cf-name">Name</label>
+                    <input type="text" id="cf-name" name="name" autocomplete="name" required>
+
+                    <label for="cf-email">Email</label>
+                    <input type="email" id="cf-email" name="email" autocomplete="email" required>
+
+                    <label for="cf-topic">What&rsquo;s this about?</label>
+                    <select id="cf-topic" name="topic" required>
+                        <option value="" disabled selected>Choose one</option>
+                        <option>Job opportunity</option>
+                        <option>Freelance or collaboration</option>
+                        <option>Disaster Aid Navigator</option>
+                        <option>Other</option>
+                    </select>
+
+                    <label for="cf-message">Message</label>
+                    <textarea id="cf-message" name="message" rows="6" required></textarea>
+
+                    <button type="submit" class="cta-button contact-submit">Send message</button>
+                    <p class="contact-status" id="contact-status" role="status" aria-live="polite"></p>
+                </form>
             </div>
         </section>
-
-
-         <!-- <div class="flex-container">
-            <form action="action_page.php">
-          
-              <label for="fname">First Name</label>
-              <input type="text" id="fname" name="firstname" placeholder="Your name..">
-          
-              <label for="lname">Last Name</label>
-              <input type="text" id="lname" name="lastname" placeholder="Your last name..">
-          
-          
-              <label for="subject">Subject</label>
-              <textarea id="subject" name="subject" placeholder="Write something.." style="height:200px"></textarea>
-          
-              <input type="submit" value="Submit">
-          
-            </form>
-          </div> -->
 
 
          <footer>
@@ -83,6 +94,7 @@
 
 
         <script src="script.js"></script>
-        <script src="pixel-flyer.js"></script>
+        <script src="contact-form.js"></script>
+        <script src="pixel-flyer.js" data-mode="edges"></script>
     </body>
 </html> 
