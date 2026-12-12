@@ -728,8 +728,21 @@ input[type=submit]:hover {
 .contact-status { font-size: 1.05rem; margin-top: 1em; min-height: 1.2em; }
 .contact-status.is-success { color: rgb(49, 100, 35); font-weight: bold; }
 .contact-status.is-error { color: rgb(170, 50, 40); }
+/* Pixel wave under the See My Work button: see-through, crisp pixels */
+canvas.wave-bye {
+  display: block;
+  height: 340px;
+  width: auto;
+  background: transparent;
+  border-radius: 0;
+  margin: 1.5em auto 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: pointer;
+}
 @media (max-width: 800px) {
   .contact-layout { grid-template-columns: 1fr; gap: 2em; }
+  canvas.wave-bye { height: 260px; margin: 1.5em auto 0; }
   .contact-form { padding: 1.4em; }
 }
 
