@@ -1,3 +1,54 @@
+// RUN ONLY WHAT'S ON SCREEN
+// Every sketch asks Gate for its next frame. Gate lets a sketch draw only while its
+// canvas is on (or near) the screen, and pauses it when it scrolls away. Sketches
+// further down the page don't start until a visitor scrolls to them.
+const Gate = (function () {
+  const io = "IntersectionObserver" in window
+    ? new IntersectionObserver(onChange, { rootMargin: "200px" })
+    : null;
+  const onScreen = new WeakMap();   // element -> true / false
+  const waiting = new Map();        // element -> frame waiting to run
+  const p5s = new Map();            // element -> p5 sketch
+
+  function onChange(entries) {
+    entries.forEach(function (e) {
+      onScreen.set(e.target, e.isIntersecting);
+      if (e.isIntersecting && waiting.has(e.target)) {
+        const cb = waiting.get(e.target);
+        waiting.delete(e.target);
+        requestAnimationFrame(cb);
+      }
+      const sketch = p5s.get(e.target);
+      if (sketch) { if (e.isIntersecting) sketch.loop(); else sketch.noLoop(); }
+    });
+  }
+  function watch(el) {
+    if (io && !onScreen.has(el)) { onScreen.set(el, false); io.observe(el); }
+  }
+  function isOn(el) { return !io || onScreen.get(el) === true; }
+
+  return {
+    // Next animation frame, only while el is on screen
+    next: function (el, cb) {
+      if (!el || !io) { requestAnimationFrame(cb); return; }
+      watch(el);
+      if (isOn(el)) requestAnimationFrame(cb); else waiting.set(el, cb);
+    },
+    // Timed drawing (frameRate), skipped while el is off screen
+    every: function (el, cb, ms) {
+      if (el) watch(el);
+      return setInterval(function () { if (!el || isOn(el)) cb(); }, ms);
+    },
+    // p5 sketches: pause and resume the whole sketch
+    p5: function (el, sketch) {
+      if (!el || !io) return sketch;
+      p5s.set(el, sketch);
+      watch(el);
+      return sketch;
+    }
+  };
+})();
+
 
 // Footer year (all pages)
 document.addEventListener("DOMContentLoaded", () => {
@@ -82,7 +133,7 @@ function animate() {
     p.draw();
   });
 
-  requestAnimationFrame(animate);
+  Gate.next(canvas, animate);
 }
 
 animate();
@@ -144,7 +195,7 @@ window.onload = function () {
   ctx.fill();
   }
 
-  requestAnimationFrame(draw);
+  Gate.next(canvas, draw);
 }
 
 draw();
@@ -361,7 +412,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
       ball.display();
       if (ball.finished()) balls.splice(i, 1);
     }
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   // mousePressed (also works with touch). The canvas is scaled by CSS,
@@ -447,7 +498,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
     ctx.fillText(s, x, y);
     moveText();
     checkCollision();
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   draw();
@@ -459,7 +510,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
   const holder = document.getElementById("squareRotate");
   if (!holder || !window.p5) return;
 
-  new p5((p) => {
+  Gate.p5(holder, new p5((p) => {
     let a = 0;
     const offset = Math.PI / 24.0;  // angle offset between boxes
     const num = 15;
@@ -482,7 +533,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
       }
       a += 0.01;
     };
-  }, holder);
+  }, holder));
 })();
 
 
@@ -585,7 +636,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
     balls.forEach((b) => b.applyForce(gravity.x, gravity.y));
     sticks.forEach((s) => { s.constrainLen(); s.render(); });
     balls.forEach((b) => { b.verlet(); b.boundsCollision(); b.render(); });
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   // Mouse/touch: convert screen position to canvas pixels (the canvas is scaled by CSS)
@@ -616,7 +667,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
   const holder = document.getElementById("picBrain");
   if (!holder || !window.p5) return;
 
-  new p5((p) => {
+  Gate.p5(holder, new p5((p) => {
     let b;
     const vertices = [];
     const velocities = [];
@@ -668,7 +719,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
       p.vertex(vertices[3].x, vertices[3].y, 0, 0, 1);
       p.endShape(p.CLOSE);
     };
-  }, holder);
+  }, holder));
 })();
 
 // Canvas10 - Ben (ported from Processing sketch MiaB_Mod6_Sum_Ben_)
@@ -780,7 +831,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
     gradientEllipse(bx, by, 300, 300, green, purple, 50);
 
     angle += speed;
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   draw();
@@ -884,7 +935,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
 
     angle += speed;
     t += 0.005;
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   draw();
@@ -929,7 +980,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
 
   function draw() {
     for (let x = 0; x <= width; x += light) drawGradient(x, height / 2);
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   draw();
@@ -968,7 +1019,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
   }
 
   draw();
-  setInterval(draw, 500);   // frameRate(2)
+  Gate.every(canvas, draw, 500);   // frameRate(2)
 })();
 
 // Canvas16 - Peach (ported from Processing sketch MiaB_Mod4_Sum_2_)
@@ -999,7 +1050,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
     ctx.stroke();
     theta += 0.02;
     if (theta >= Math.PI * 2) theta = 0;
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   draw();
@@ -1042,7 +1093,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
   }
 
   draw();
-  setInterval(draw, 250);   // frameRate(4)
+  Gate.every(canvas, draw, 250);   // frameRate(4)
 })();
 
 // Canvas18 - Symmetry (ported from Processing sketch MiaB_Mod3_Sum)
@@ -1074,7 +1125,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
       angle += 0.04;
     }
     theta += 0.02;
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   draw();
@@ -1113,7 +1164,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
   }
 
   draw();
-  setInterval(draw, 200);   // frameRate(5)
+  Gate.every(canvas, draw, 200);   // frameRate(5)
 })();
 
 // Canvas20 - Mouse Worm (ported from Processing sketch Moues_worm_)
@@ -1156,7 +1207,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
     ctx.closePath();
     ctx.stroke();
 
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   // The canvas is scaled by CSS, so convert the mouse position back to canvas pixels
@@ -1203,7 +1254,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
       ctx.strokeRect(120 - 110, 90 - 110, 220, 220);                       // rect, rectMode(CENTER), noFill
     }
     angle += -0.1;
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   draw();
@@ -1261,7 +1312,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
   }
 
   draw();
-  setInterval(draw, 1000 / 7);   // frameRate(7)
+  Gate.every(canvas, draw, 1000 / 7);   // frameRate(7)
 })();
 
 // Canvas23 - Draw (ported from Processing sketch MiaB_Mod_3)
@@ -1338,7 +1389,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
     stroke("rgb(5, 5, 5)");
     line(320, 400, 320, 530); line(200, 400, 200, 530);       // arms
 
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   // The canvas is scaled by CSS, so convert the mouse position back to canvas pixels
@@ -1402,7 +1453,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
       r.fall();
       if (r.y > height) r.loops();
     });
-    requestAnimationFrame(draw);
+    Gate.next(canvas, draw);
   }
 
   draw();
@@ -1467,7 +1518,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
   holder.appendChild(title);
   holder.appendChild(tip);
 
-  new p5((p) => {
+  Gate.p5(holder, new p5((p) => {
     const W = 1200, H = 800;
     const DEPTH_SHIFT = -200;  // same as translate(0,0,-200) in the Processing sketch
     let eyeZ;
@@ -1565,7 +1616,7 @@ d3.csv("Film26-27/Moviedata.csv").then(data => {
         tip.style.display = "none";
       }
     };
-  }, holder);
+  }, holder));
 })();
 
 

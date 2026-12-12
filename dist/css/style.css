@@ -732,3 +732,30 @@ input[type=submit]:hover {
   .contact-layout { grid-template-columns: 1fr; gap: 2em; }
   .contact-form { padding: 1.4em; }
 }
+
+/* GALLERY PAGE: featured projects above the games, three across */
+.featured-block { text-align: left; }
+.featured-block h2 { text-align: center; }
+.featured-block .featured-tags {
+  margin-top: .3em;
+  font-size: 1rem;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: rgb(90, 110, 70);
+}
+.project-grid.project-grid-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 2em;
+}
+.project-grid.project-grid-three .project-card:nth-child(even) { margin-top: 0; }
+.project-grid-three .project-card h3 { font-size: 1.35rem; }
+@media (max-width: 900px) {
+  .project-grid.project-grid-three { grid-template-columns: 1fr; }
+}
+
+/* GAMES: heading and game cards in one block, like Featured Projects */
+.games-block h2 { text-align: center; }
+.games-block .games-grid { margin-top: 1.5em; }
+.games-block .game-card {
+  background-color: rgb(245, 255, 196);
+}

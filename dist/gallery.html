@@ -9,6 +9,7 @@
         <meta name="description" content="Project Home Page.">
         <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
         <link rel="stylesheet" href="./css/style.css">
+        <link rel="stylesheet" href="./css/projects.css">
         <script src="https://d3js.org/d3.v7.min.js"></script>
 
 
@@ -256,16 +257,32 @@
         </div>
 
 
-        <!-- GAMES: playable games, below the art grid -->
-        <section id="games">
-            <div class="flex-container">
-                <div class="text-container">
-                    <h2>Games</h2>
-                </div>
+        <!-- FEATURED PROJECTS: the same three projects as the home page, above the games -->
+        <section id="gallery-projects" class="featured-block">
+            <h2>Featured Projects</h2>
+            <div class="project-grid project-grid-three">
+                <a class="project-card" href="project-disaster-aid-navigator.html">
+                    <div class="card-img"><img src="images/dan-thumb.jpg" alt="" loading="lazy"></div>
+                    <h3>Disaster Aid Navigator</h3>
+                    <p class="featured-tags">Live MVP &middot; Product concept &middot; UX</p>
+                </a>
+                <a class="project-card" href="project-film-chart.html">
+                    <div class="card-img"><img src="images/films-combined-thumb.svg" alt="" loading="lazy"></div>
+                    <h3>Most Anticipated Films, 2026&ndash;27</h3>
+                    <p class="featured-tags">Data visualization &middot; Sound &middot; 3D</p>
+                </a>
+                <a class="project-card" href="project-scan-inspection-relief.html">
+                    <div class="card-img"><img src="images/scan-relief-thumb.jpg" alt="" loading="lazy"></div>
+                    <h3>Scan Inspection Relief</h3>
+                    <p class="featured-tags">XR &middot; Service design &middot; Unity</p>
+                </a>
             </div>
         </section>
 
-        <div class="gallery-grid games-grid">
+        <!-- GAMES: playable games, below the art grid -->
+        <section id="games" class="games-block">
+            <h2>Games</h2>
+            <div class="games-grid">
             <div class="w3-row-padding">
                 <div class="w3-half">
                     <div class="gallery-card game-card">
@@ -284,7 +301,8 @@
                     </div>
                 </div>
             </div>
-        </div>
+            </div>
+        </section>
       
         
 
